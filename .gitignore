@@ -1,3 +1,5 @@
 schedule-agent/data/schedules.json
 schedule-agent/data/*.tmp
 schedule-agent/logs/
+simple-board-dev/data/posts.json
+simple-board-dev/data/*.tmp
