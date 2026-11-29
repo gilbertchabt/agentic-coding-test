@@ -1,0 +1,284 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>나의 일정 비서</title>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      min-height: 100vh;
+      margin: 0;
+      padding: 42px 20px;
+      background: #f3f6fb;
+      color: #172033;
+      font-family: system-ui, -apple-system, "Malgun Gothic", sans-serif;
+    }
+    main { width: min(100%, 760px); margin: 0 auto; }
+    .heading { margin-bottom: 24px; }
+    .eyebrow { margin: 0 0 8px; color: #4f46e5; font-size: .85rem; font-weight: 750; letter-spacing: .08em; }
+    h1 { margin: 0; font-size: clamp(1.9rem, 5vw, 2.5rem); letter-spacing: -.05em; }
+    .intro { margin: 9px 0 0; color: #64748b; }
+    .panel {
+      padding: 26px;
+      background: #fff;
+      border: 1px solid #e2e8f0;
+      border-radius: 18px;
+      box-shadow: 0 12px 32px rgba(30, 41, 59, .06);
+    }
+    .panel + .panel { margin-top: 18px; }
+    h2 { margin: 0 0 18px; font-size: 1.1rem; }
+    form { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+    .field { display: grid; gap: 7px; }
+    .field.full { grid-column: 1 / -1; }
+    label { color: #475569; font-size: .9rem; font-weight: 650; }
+    input, textarea {
+      width: 100%;
+      padding: 11px 12px;
+      border: 1px solid #cbd5e1;
+      border-radius: 10px;
+      color: inherit;
+      font: inherit;
+      background: #fff;
+    }
+    textarea { min-height: 76px; resize: vertical; }
+    input:focus, textarea:focus { outline: 3px solid #c7d2fe; border-color: #6366f1; }
+    button { border: 0; border-radius: 10px; padding: 11px 16px; font: inherit; font-weight: 700; cursor: pointer; }
+    .primary { background: #4f46e5; color: #fff; }
+    .primary:hover { background: #4338ca; }
+    form .primary { grid-column: 1 / -1; justify-self: end; }
+    #status { min-height: 1.4em; margin: 14px 0 0; color: #b91c1c; font-size: .9rem; }
+    .list-heading { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+    .list-heading h2 { margin-bottom: 0; }
+    #count { color: #64748b; font-size: .9rem; }
+    #schedule-list { display: grid; gap: 10px; margin: 18px 0 0; padding: 0; list-style: none; }
+    .schedule-item { display: flex; align-items: flex-start; gap: 14px; padding: 15px; border: 1px solid #e2e8f0; border-radius: 13px; }
+    .date-badge { flex: 0 0 62px; padding: 9px 4px; border-radius: 11px; background: #eef2ff; color: #4338ca; text-align: center; }
+    .date-badge strong { display: block; font-size: 1.15rem; }
+    .date-badge span { font-size: .75rem; }
+    .schedule-info { flex: 1; min-width: 0; }
+    .schedule-info h3 { margin: 1px 0 4px; font-size: 1rem; overflow-wrap: anywhere; }
+    .schedule-time { margin: 0; color: #64748b; font-size: .85rem; }
+    .schedule-note { margin: 8px 0 0; color: #475569; font-size: .9rem; overflow-wrap: anywhere; white-space: pre-wrap; }
+    .delete-button { background: #f1f5f9; color: #475569; }
+    .delete-button:hover { background: #e2e8f0; }
+    #empty { margin: 26px 0 8px; color: #94a3b8; text-align: center; }
+    .storage-note { margin: 14px 2px 0; color: #94a3b8; font-size: .8rem; text-align: right; }
+    .debug-log { margin-top: 18px; border: 1px solid #e2e8f0; border-radius: 12px; background: #f8fafc; }
+    .debug-log summary { padding: 12px 14px; color: #475569; font-size: .9rem; font-weight: 650; cursor: pointer; }
+    .debug-log .log-help { margin: 0 14px 8px; color: #64748b; font-size: .8rem; }
+    #client-log { max-height: 220px; overflow: auto; margin: 0 14px 14px; padding: 12px; border-radius: 8px; background: #0f172a; color: #dbeafe; font: 12px/1.6 Consolas, monospace; white-space: pre-wrap; overflow-wrap: anywhere; }
+    @media (max-width: 560px) {
+      body { padding: 28px 14px; }
+      .panel { padding: 20px 16px; }
+      form { grid-template-columns: 1fr; }
+      .field.full, form .primary { grid-column: 1; }
+      form .primary { width: 100%; }
+      .schedule-item { gap: 10px; padding: 12px 10px; }
+      .delete-button { padding: 9px 10px; }
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <header class="heading">
+      <p class="eyebrow">LOCAL SCHEDULE AGENT</p>
+      <h1>나의 일정 비서</h1>
+      <p class="intro">일정을 등록하면 이 컴퓨터의 파일에 안전하게 저장해 둘게요.</p>
+    </header>
+
+    <section class="panel" aria-labelledby="add-heading">
+      <h2 id="add-heading">새 일정</h2>
+      <form id="schedule-form">
+        <div class="field full">
+          <label for="title">일정 이름</label>
+          <input id="title" name="title" type="text" maxlength="100" placeholder="예: 치과 예약" required>
+        </div>
+        <div class="field">
+          <label for="date">날짜</label>
+          <input id="date" name="date" type="date" required>
+        </div>
+        <div class="field">
+          <label for="time">시간</label>
+          <input id="time" name="time" type="time" required>
+        </div>
+        <div class="field full">
+          <label for="note">메모 (선택)</label>
+          <textarea id="note" name="note" maxlength="500" placeholder="장소나 준비물을 적어 두세요."></textarea>
+        </div>
+        <button class="primary" type="submit">일정 저장하기</button>
+      </form>
+      <p id="status" role="status" aria-live="polite"></p>
+    </section>
+
+    <section class="panel" aria-labelledby="list-heading">
+      <div class="list-heading">
+        <h2 id="list-heading">저장된 일정</h2>
+        <span id="count"></span>
+      </div>
+      <ul id="schedule-list"></ul>
+      <p id="empty" hidden>아직 일정이 없어요. 위에서 첫 일정을 추가해 보세요.</p>
+      <p class="storage-note">저장 파일: data/schedules.json</p>
+      <details class="debug-log">
+        <summary>브라우저 실행 로그 보기</summary>
+        <p class="log-help">요청이 Python 서버에 도달하는지 확인할 수 있습니다.</p>
+        <pre id="client-log" aria-live="polite"></pre>
+      </details>
+    </section>
+  </main>
+
+  <script>
+    const form = document.getElementById('schedule-form');
+    const titleInput = document.getElementById('title');
+    const dateInput = document.getElementById('date');
+    const timeInput = document.getElementById('time');
+    const noteInput = document.getElementById('note');
+    const list = document.getElementById('schedule-list');
+    const empty = document.getElementById('empty');
+    const count = document.getElementById('count');
+    const status = document.getElementById('status');
+    const clientLogElement = document.getElementById('client-log');
+
+    function logClient(message, level = 'INFO') {
+      const time = new Date().toLocaleTimeString('ko-KR', { hour12: false });
+      const line = `${time} ${level} ${message}`;
+      if (level === 'ERROR') console.error(line);
+      else console.info(line);
+      const existingLines = clientLogElement.textContent ? clientLogElement.textContent.split('\n') : [];
+      existingLines.push(line);
+      clientLogElement.textContent = existingLines.slice(-60).join('\n');
+      clientLogElement.scrollTop = clientLogElement.scrollHeight;
+    }
+
+    async function apiFetch(path, options = {}) {
+      const method = options.method || 'GET';
+      logClient(`요청 시작 ${method} ${path}`);
+      try {
+        const response = await fetch(path, options);
+        logClient(`응답 도착 ${method} ${path} HTTP ${response.status}`);
+        return response;
+      } catch (error) {
+        logClient(`연결 실패 ${method} ${path}: ${error.message}`, 'ERROR');
+        throw new Error(`Python 서버에 연결하지 못했습니다. 터미널에서 python app.py가 실행 중인지 확인하세요. (${error.message})`);
+      }
+    }
+
+    function formatDate(date) {
+      const value = new Date(`${date}T00:00:00`);
+      return {
+        day: new Intl.DateTimeFormat('ko-KR', { day: 'numeric' }).format(value),
+        weekday: new Intl.DateTimeFormat('ko-KR', { weekday: 'short' }).format(value),
+      };
+    }
+
+    async function loadSchedules() {
+      const response = await apiFetch('/api/schedules');
+      const schedules = await response.json();
+      if (!response.ok) {
+        logClient(`일정 목록 읽기 실패: ${schedules.error || response.status}`, 'ERROR');
+        throw new Error(schedules.error || '일정을 불러오지 못했습니다.');
+      }
+      logClient(`일정 목록 읽기 완료: ${schedules.length}개`);
+      renderSchedules(schedules);
+    }
+
+    function renderSchedules(schedules) {
+      list.replaceChildren();
+      schedules.forEach((schedule) => {
+        const item = document.createElement('li');
+        item.className = 'schedule-item';
+
+        const date = formatDate(schedule.date);
+        const badge = document.createElement('div');
+        badge.className = 'date-badge';
+        const day = document.createElement('strong');
+        day.textContent = date.day;
+        const weekday = document.createElement('span');
+        weekday.textContent = date.weekday;
+        badge.append(day, weekday);
+
+        const info = document.createElement('div');
+        info.className = 'schedule-info';
+        const title = document.createElement('h3');
+        title.textContent = schedule.title;
+        const time = document.createElement('p');
+        time.className = 'schedule-time';
+        time.textContent = `${schedule.date} · ${schedule.time}`;
+        info.append(title, time);
+        if (schedule.note) {
+          const note = document.createElement('p');
+          note.className = 'schedule-note';
+          note.textContent = schedule.note;
+          info.append(note);
+        }
+
+        const deleteButton = document.createElement('button');
+        deleteButton.type = 'button';
+        deleteButton.className = 'delete-button';
+        deleteButton.textContent = '삭제';
+        deleteButton.setAttribute('aria-label', `${schedule.title} 일정 삭제`);
+        deleteButton.addEventListener('click', () => deleteSchedule(schedule.id));
+
+        item.append(badge, info, deleteButton);
+        list.append(item);
+      });
+      empty.hidden = schedules.length > 0;
+      count.textContent = schedules.length ? `총 ${schedules.length}개` : '';
+    }
+
+    async function deleteSchedule(id) {
+      status.textContent = '';
+      logClient('일정 삭제 처리 시작');
+      try {
+        const response = await apiFetch(`/api/schedules/${encodeURIComponent(id)}`, { method: 'DELETE' });
+        const result = await response.json();
+        if (!response.ok) throw new Error(result.error || '일정을 삭제하지 못했습니다.');
+        logClient('일정 삭제 응답 확인 완료');
+        await loadSchedules();
+        status.textContent = '일정을 삭제했습니다.';
+      } catch (error) {
+        logClient(`일정 삭제 실패: ${error.message}`, 'ERROR');
+        status.textContent = error.message;
+      }
+    }
+
+    form.addEventListener('submit', async (event) => {
+      event.preventDefault();
+      status.textContent = '';
+      logClient('일정 저장 처리 시작');
+      try {
+        const response = await apiFetch('/api/schedules', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            title: titleInput.value,
+            date: dateInput.value,
+            time: timeInput.value,
+            note: noteInput.value,
+          }),
+        });
+        const result = await response.json();
+        if (!response.ok) {
+          logClient(`일정 저장 거절 HTTP ${response.status}: ${result.error || '응답 오류'}`, 'ERROR');
+          status.textContent = result.error || '일정을 저장하지 못했습니다.';
+          return;
+        }
+        logClient('일정 저장 응답 확인 완료');
+        form.reset();
+        titleInput.focus();
+        await loadSchedules();
+        status.textContent = '일정을 저장했습니다.';
+      } catch (error) {
+        logClient(`일정 저장 실패: ${error.message}`, 'ERROR');
+        status.textContent = error.message;
+      }
+    });
+
+    logClient(`화면 준비 완료. 현재 주소 ${window.location.origin}`);
+    loadSchedules().catch((error) => {
+      logClient(`초기 일정 불러오기 실패: ${error.message}`, 'ERROR');
+      status.textContent = error.message;
+    });
+  </script>
+</body>
+</html>
