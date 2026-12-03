@@ -96,6 +96,10 @@
         <label for="search-title">제목 검색</label>
         <input id="search-title" type="search" placeholder="검색할 제목을 입력하세요">
       </div>
+      <div class="field search-field">
+        <label for="search-author">작성자 검색</label>
+        <input id="search-author" type="search" placeholder="검색할 작성자를 입력하세요">
+      </div>
       <ul id="post-list"></ul>
       <p id="empty" hidden>아직 게시글이 없습니다. 첫 글을 작성해 보세요.</p>
     </section>
@@ -110,14 +114,18 @@
     const emptyMessage = document.getElementById('empty');
     const count = document.getElementById('count');
     const searchTitleInput = document.getElementById('search-title');
+    const searchAuthorInput = document.getElementById('search-author');
     const status = document.getElementById('status');
     let allPosts = [];
 
     function renderPosts(posts) {
-      const query = searchTitleInput.value.trim().toLocaleLowerCase();
-      const visiblePosts = posts.filter((post) =>
-        post.title.toLocaleLowerCase().includes(query)
-      );
+      const titleQuery = searchTitleInput.value.trim().toLocaleLowerCase();
+      const authorQuery = searchAuthorInput.value.trim().toLocaleLowerCase();
+      const visiblePosts = posts.filter((post) => {
+        const titleMatches = post.title.toLocaleLowerCase().includes(titleQuery);
+        const authorMatches = post.author.toLocaleLowerCase().includes(authorQuery);
+        return titleMatches && authorMatches;
+      });
       postList.replaceChildren();
       visiblePosts.forEach((post) => {
         const item = document.createElement('li');
@@ -134,7 +142,8 @@
         item.append(title, meta, content);
         postList.append(item);
       });
-      emptyMessage.textContent = query ? '없음' : '아직 게시글이 없습니다. 첫 글을 작성해 보세요.';
+      const hasSearchQuery = titleQuery || authorQuery;
+      emptyMessage.textContent = hasSearchQuery ? '없음' : '아직 게시글이 없습니다. 첫 글을 작성해 보세요.';
       emptyMessage.hidden = visiblePosts.length > 0;
       count.textContent = visiblePosts.length ? `총 ${visiblePosts.length}개` : '';
     }
@@ -148,6 +157,7 @@
     }
 
     searchTitleInput.addEventListener('input', () => renderPosts(allPosts));
+    searchAuthorInput.addEventListener('input', () => renderPosts(allPosts));
 
     form.addEventListener('submit', async (event) => {
       event.preventDefault();

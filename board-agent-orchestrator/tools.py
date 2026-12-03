@@ -34,7 +34,10 @@ def _allowed_source_path(relative_path: str) -> Path:
         )
 
     board_root = BOARD_ROOT.resolve()
-    path = ALLOWED_SOURCE_FILES[normalized].resolve()
+    canonical_path = board_root.joinpath(*normalized.split("/", 1)[1].split("/"))
+    path = canonical_path.resolve()
+    if path != canonical_path:
+        raise ValueError("허용 파일 경로에 심볼릭 링크가 있어 접근을 거부했습니다.")
     try:
         path.relative_to(board_root)
     except ValueError as exc:
